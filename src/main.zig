@@ -1,71 +1,41 @@
 const std = @import("std");
-const Io = std.Io;
 
-const phaffii_design = @import("phaffii_design");
+const PREFIX = "ACG";
+const SUFFIX = "TAATCTAGA";
 
 pub fn main(init: std.process.Init) !void {
-    // Prints to stderr, unbuffered, ignoring potential errors.
-    std.debug.print("All your {s} are belong to us.\n", .{"codebase"});
-
-    // This is appropriate for anything that lives as long as the process.
-    const arena: std.mem.Allocator = init.arena.allocator();
-
-    // Accessing command line arguments:
-    const args = try init.minimal.args.toSlice(arena);
-    for (args) |arg| {
-        std.log.info("arg: {s}", .{arg});
-    }
-
-    // In order to do I/O operations need an `Io` instance.
     const io = init.io;
 
-    // Stdout is for the actual output of your application, for example if you
-    // are implementing gzip, then only the compressed bytes should be sent to
-    // stdout, not any debugging messages.
-    var stdout_buffer: [1024]u8 = undefined;
-    var stdout_file_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
-    const stdout_writer = &stdout_file_writer.interface;
+    // Open the input file
+    const input_file = try std.Io.Dir.cwd().openFile(io, "input/idt.csv", .{});
+    defer input_file.close(io);
 
-    try phaffii_design.printAnotherMessage(stdout_writer);
+    var input_buffer: [1024 * 4]u8 = undefined;
+    var reader = input_file.reader(io, &input_buffer);
 
-    try stdout_writer.flush(); // Don't forget to flush!
-}
+    // [0] Optimization Type, [1]Product, [2]Species, [3]Restriction Sites to Avoid, [4]Name, [5]Full Sequence, [6]5' Prefix, [7]Optimized Sequence, [8]3' Suffix
+    
+    while (try reader.interface.takeDelimiter('\n')) |line| {
+        if (line[0] == 'O') continue;
 
-test "simple test" {
-    const gpa = std.testing.allocator;
-    var list: std.ArrayList(i32) = .empty;
-    defer list.deinit(gpa); // Try commenting this out and see if zig detects the memory leak!
-    try list.append(gpa, 42);
-    try std.testing.expectEqual(@as(i32, 42), list.pop());
-}
+        var fields = std.mem.splitScalar(u8, line, ',');
+        _ = fields.next().?;
+        _ = fields.next().?;
+        _ = fields.next().?;
+        _ = fields.next().?;
+        const name = fields.next().?;
+        const sequence = fields.next().?;
+        std.debug.print("name: {s}\n", .{name});
+        std.debug.print("sequence: {s}\n", .{sequence});
+        std.debug.print("----------------------------------------\n", .{});
+    }
 
-test "fuzz example" {
-    try std.testing.fuzz({}, testOne, .{});
-}
+        // read coding sequence from file
 
-fn testOne(context: void, smith: *std.testing.Smith) !void {
-    _ = context;
-    // Try passing `--fuzz` to `zig build test` and see if it manages to fail this test case!
+        // add linkers to each end
 
-    const gpa = std.testing.allocator;
-    var list: std.ArrayList(u8) = .empty;
-    defer list.deinit(gpa);
-    while (!smith.eos()) switch (smith.value(enum { add_data, dup_data })) {
-        .add_data => {
-            const slice = try list.addManyAsSlice(gpa, smith.value(u4));
-            smith.bytes(slice);
-        },
-        .dup_data => {
-            if (list.items.len == 0) continue;
-            if (list.items.len > std.math.maxInt(u32)) return error.SkipZigTest;
-            const len = smith.valueRangeAtMost(u32, 1, @min(32, list.items.len));
-            const off = smith.valueRangeAtMost(u32, 0, @intCast(list.items.len - len));
-            try list.appendSlice(gpa, list.items[off..][0..len]);
-            try std.testing.expectEqualSlices(
-                u8,
-                list.items[off..][0..len],
-                list.items[list.items.len - len ..],
-            );
-        },
-    };
+        // create a DNA
+
+        // print it to output file
+    
 }
