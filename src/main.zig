@@ -1,19 +1,31 @@
 const std = @import("std");
+const fasta = @import("fasta");
 
-const PREFIX = "ACG";
-const SUFFIX = "TAATCTAGA";
+const PREFIX = "AGAAAAGAGAGGCTGAAGCTCATCACCATCATCATCACCACCACGAAAATTTGTACTTTCAA";
+const SUFFIX = "TAATCTAGAACAAAAACTCATC";
+
+const PLASMID_PREFIX = "AGATCTAACATCCAAAGACGAAAGGTTGAATGAAACCTTTTTGCCATCCGACATCCACAGGTCCATTCTCACACATAAGTGCCAAACGCAACAGGAGGGGATACACTAGCAGCAGACCGTTGCAAACGCAGGACCTCCACTCCTCTTCTCCTCAACACCCACTTTTGCCATCGAAAAACCAGCCCAGTTATTGGGCTTGATTGGAGCTCGCTCATTCCAATTCCTTCTATTAGGCTACTAACACCATGACTTTATTAGCCTGTCTATCCTGGCCCCCCTGGCGAGGTTCATGTTTGTTTATTTCCGAATGCAACAAGCTCCGCATTACACCCGAACATCACTCCAGATGAGGGCTTTCTGAGTGTGGGGTCAAATAGTTTCATGTTCCCCAAATGGCCCAAAACTGACAGTTTAAACGCTGTCTTGGAACCTAATATGACAAAAGCGTGATCTCATCCAAGATGAACTAAGTTTGGTTCGTTGAAATGCTAACGGCCAGTTGGTCAAAAAGAAACTTCCAAAAGTCGGCATACCGTTTGTCTTGTTTGGTATTGATTGACGAATGCTCAAAAATAATCTCATTAATGCTTAGCGCAGTCTCTCTATCGCTTCTGAACCCCGGTGCACCTGTGCCGAAACGCAAATGGGGAAACACCCGCTTTTTGGATGATTATGCATTGTCTCCACATTGTATGCTTCCAAGATTCTGGTGGGAATACTGCTGATAGCCTAACGTTCATGATCAAAATTTAACTGTTCTAACCCCTACTTGACAGCAATATATAAACAGAAGGAAGCTGCCCTGTCTTAAACCTTTTTTTTTATCATCATTATTAGCTTACTTTCATAATTGCGACTGGTTCCAATTGACAAGCTTTTGATTTTAACGACTTTTAACGACAACTTGAGAAGATCAAAAAACAACTAATTATTCGAAACGATGAGATTTCCTTCAATTTTTACTGCTGTTTTATTCGCAGCATCCTCCGCATTAGCTGCTCCAGTCAACACTACAACAGAAGATGAAACGGCACAAATTCCGGCTGAAGCTGTCATCGGTTACTCAGATTTAGAAGGGGATTTCGATGTTGCTGTTTTGCCATTTTCCAACAGCACAAATAACGGGTTATTGTTTATAAATACTACTATTGCCAGCATTGCTGCTAAAGAAGAAGGGGTATCTCTCG";
+
+const PLASMID_SUFFIX = "TCAGAAGAGGATCTGAATAGCGCCGTCGACCATCATCATCATCATCATTGAGTTTGTAGCCTTAGACATGACTGTTCCTCAGTTCAAGTTGGGCACTTACGAGAAGACCGGTCTTGCTAGATTCTAATCAAGAGGATGTCAGAATGCCATTTGCCTGAGAGATGCAGGCTTCATTTTTGATACTTTTTTATTTGTAACCTATATAGTATAGGATTTTTTTTGTCATTTTGTTTCTTCTCGTACGAGCTTGCTCCTGATCAGCCTATCTCGCAGCTGATGAATATCTTGTGGTAGGGGTTTGGGAAAATCATTCGAGTTTGATGTTTTTCTTGGTATTTCCCACTCCTCTTCAGAGTACAGAAGATTAAGTGAGACCTTCGTTTGTGCGGATCCCCCACACACCATAGCTTCAAAATGTTTCTACTCCTTTTTTACTCTTCCAGATTTTCTCGGACTCCGCGCATCGCCGTACCACTTCAAAACACCCAAGCACAGCATACTAAATTTTCCCTCTTTCTTCCTCTAGGGTGTCGTTAATTACCCGTACTAAAGGTTTGGAAAAGAAAAAAGAGACCGCCTCGTTTCTTTTTCTTCGTCGAAAAAGGCAATAAAAATTTTTATCACGTTTCTTTTTCTTGAAATTTTTTTTTTTAGTTTTTTTCTCTTTCAGTGACCTCCATTGATATTTAAGTTAATAAACGGTCTTCAATTTCTCAAGTTTCAGTTTCATTTTTCTTGTTCTATTACAACTTTTTTTACTTCTTGTTCATTAGAAAGAAAGCATAGCAATCTAATCTAAGGGGCGGTGTTGACAATTAATCATCGGCATAGTATATCGGCATAGTATAATACGACAAGGTGAGGAACTAAACCATGGCCAAGTTGACCAGTGCCGTTCCGGTGCTCACCGCGCGCGACGTCGCCGGAGCGGTCGAGTTCTGGACCGACCGGCTCGGGTTCTCCCGGGACTTCGTGGAGGACGACTTCGCCGGTGTGGTCCGGGACGACGTGACCCTGTTCATCAGCGCGGTCCAGGACCAGGTGGTGCCGGACAACACCCTGGCCTGGGTGTGGGTGCGCGGCCTGGACGAGCTGTACGCCGAGTGGTCGGAGGTCGTGTCCACGAACTTCCGGGACGCCTCCGGGCCGGCCATGACCGAGATCGGCGAGCAGCCGTGGGGGCGGGAGTTCGCCCTGCGCGACCCGGCCGGCAACTGCGTGCACTTCGTGGCCGAGGAGCAGGACTGACACGTCCGACGGCGGCCCACGGGTCCCAGGCCTCGGAGATCCGTCCCCCTTTTCCTTTGTCGATATCATGTAATTAGTTATGTCACGCTTACATTCACGCCCTCCCCCCACATCCGCTCTAACCGAAAAGGAAGGAGTTAGACAACCTGAAGTCTAGGTCCCTATTTATTTTTTTATAGTTATGTTAGTATTAAGAACGTTATTTATATTTCAAATTTTTCTTTTTTTTCTGTACAGACGCGTGTACGCATGTAACATTATACTGAAAACCTTGCTTGAGAAGGTTTTGGGACGCTCGAAGGCTTTAATTTGCAAGCTGGAGACCAACATGTGAGCAAAAGGCCAGCAAAAGGCCAGGAACCGTAAAAAGGCCGCGTTGCTGGCGTTTTTCCATAGGCTCCGCCCCCCTGACGAGCATCACAAAAATCGACGCTCAAGTCAGAGGTGGCGAAACCCGACAGGACTATAAAGATACCAGGCGTTTCCCCCTGGAAGCTCCCTCGTGCGCTCTCCTGTTCCGACCCTGCCGCTTACCGGATACCTGTCCGCCTTTCTCCCTTCGGGAAGCGTGGCGCTTTCTCAATGCTCACGCTGTAGGTATCTCAGTTCGGTGTAGGTCGTTCGCTCCAAGCTGGGCTGTGTGCACGAACCCCCCGTTCAGCCCGACCGCTGCGCCTTATCCGGTAACTATCGTCTTGAGTCCAACCCGGTAAGACACGACTTATCGCCACTGGCAGCAGCCACTGGTAACAGGATTAGCAGAGCGAGGTATGTAGGCGGTGCTACAGAGTTCTTGAAGTGGTGGCCTAACTACGGCTACACTAGAAGGACAGTATTTGGTATCTGCGCTCTGCTGAAGCCAGTTACCTTCGGAAAAAGAGTTGGTAGCTCTTGATCCGGCAAACAAACCACCGCTGGTAGCGGTGGTTTTTTTGTTTGCAAGCAGCAGATTACGCGCAGAAAAAAAGGATCTCAAGAAGATCCTTTGATCTTTTCTACGGGGTCTGACGCTCAGTGGAACGAAAACTCACGTTAAGGGATTTTGGTCATGAGATC";
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
+    const allocator = init.gpa;
 
-    // Open the input file
+    var buffer: [1024]u8 = undefined;
+    var stdout_impl = std.Io.File.stdout().writer(io, &buffer);
+    const stdout = &stdout_impl.interface;
+
+    var outfile_buffer: [1024]u8 = undefined;
+    var outfile_file = try std.Io.Dir.cwd().createFile(io, "output/synthetics.fa", .{});
+    var outfile_impl = outfile_file.writer(io, &outfile_buffer);
+    const outfile = &outfile_impl.interface;
+
     const input_file = try std.Io.Dir.cwd().openFile(io, "input/idt.csv", .{});
     defer input_file.close(io);
 
     var input_buffer: [1024 * 4]u8 = undefined;
     var reader = input_file.reader(io, &input_buffer);
-
-    // [0] Optimization Type, [1]Product, [2]Species, [3]Restriction Sites to Avoid, [4]Name, [5]Full Sequence, [6]5' Prefix, [7]Optimized Sequence, [8]3' Suffix
     
     while (try reader.interface.takeDelimiter('\n')) |line| {
         if (line[0] == 'O') continue;
@@ -23,19 +35,62 @@ pub fn main(init: std.process.Init) !void {
         _ = fields.next().?;
         _ = fields.next().?;
         _ = fields.next().?;
+
         const name = fields.next().?;
+        const root_name = try std.fmt.allocPrint(allocator, "{s}", .{name[0..7]});
+        defer allocator.free(root_name);
+        const synthetic_name = try std.fmt.allocPrint(allocator, "{s}_synthetic", .{name[0..7]});
+        defer allocator.free(synthetic_name);
+        const sindex = std.mem.indexOf(u8, name, "|synthetic").?;
+        const plasmid_name = try std.fmt.allocPrint(allocator, "{s}", .{name[0..sindex]});
+        defer allocator.free(plasmid_name);
+        
         const sequence = fields.next().?;
-        std.debug.print("name: {s}\n", .{name});
-        std.debug.print("sequence: {s}\n", .{sequence});
-        std.debug.print("----------------------------------------\n", .{});
+        const synthetic_sequence = try std.fmt.allocPrint(allocator, "{s}{s}{s}", .{ PREFIX, sequence, SUFFIX });
+        defer allocator.free(synthetic_sequence);        
+        const plasmid_sequence = try std.fmt.allocPrint(allocator, "{s}{s}{s}{s}{s}", .{ PLASMID_PREFIX, PREFIX, sequence, SUFFIX, PLASMID_SUFFIX });
+        defer allocator.free(plasmid_sequence);
+
+        
+        var synthetic_struct = try fasta.DNA.init(allocator, synthetic_name, synthetic_sequence);
+        defer synthetic_struct.deinit(allocator);
+
+        var plasmid_struct = try fasta.DNA.init(allocator, plasmid_name, plasmid_sequence);
+        defer plasmid_struct.deinit(allocator);
+        
+        try stdout.print("{f}\n", .{synthetic_struct});
+        try outfile.print("{f}", .{synthetic_struct});
+        try outfile.flush();
+        try stdout.print("{f}\n", .{plasmid_struct});
+        try stdout.flush();
+
+        const new_dir = try std.fmt.allocPrint(allocator, "output/{s}", .{root_name});
+        defer allocator.free(new_dir);
+        try std.Io.Dir.cwd().createDirPath(io, new_dir);
+
+        const new_file = try std.fmt.allocPrint(allocator, "output/{s}/{s}.fa", .{ root_name, root_name });
+        defer allocator.free(new_file);
+        const plasmid_file = try std.Io.Dir.cwd().createFile(io, new_file, .{});
+        defer plasmid_file.close(io);
+
+        const synthetic_file_name = try std.fmt.allocPrint(allocator, "output/{s}/{s}_synthetic.fa", .{ root_name, root_name });
+        defer allocator.free(synthetic_file_name);
+        const synthetic_file = try std.Io.Dir.cwd().createFile(io, synthetic_file_name, .{});
+        defer synthetic_file.close(io);
+
+     
+        var plasmid_buffer: [1024]u8 = undefined;
+        var plasmid_file_impl = plasmid_file.writer(io, &plasmid_buffer);
+        const plasmid_outfile = &plasmid_file_impl.interface;
+        try plasmid_outfile.print("{f}", .{plasmid_struct});
+        try plasmid_outfile.flush();
+
+        var synthetic_buffer: [1024]u8 = undefined;
+        var synthetic_file_impl = synthetic_file.writer(io, &synthetic_buffer);
+        const synthetic_outfile = &synthetic_file_impl.interface;
+        try synthetic_outfile.print("{f}", .{synthetic_struct});
+        try synthetic_outfile.flush();
+
     }
-
-        // read coding sequence from file
-
-        // add linkers to each end
-
-        // create a DNA
-
-        // print it to output file
     
 }
