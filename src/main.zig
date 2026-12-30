@@ -53,6 +53,7 @@ pub fn main(init: std.process.Init) !void {
         // convert sequence to []u2
         const sequenceu2 = try allocator.alloc(u2, sequence.len);
         defer allocator.free(sequenceu2);
+
         var i: u32 = 0;
         while (i < sequence.len) : (i += 1) {
             sequenceu2[i] = try baseConvert(sequence[i]);
@@ -60,15 +61,14 @@ pub fn main(init: std.process.Init) !void {
 
         var synthetic_sequence = std.ArrayList(u2).empty;
         defer synthetic_sequence.deinit(allocator);
+
         try synthetic_sequence.appendSlice(allocator, &PREFIX);
         try synthetic_sequence.appendSlice(allocator, sequenceu2);
         try synthetic_sequence.appendSlice(allocator, &SUFFIX);
-        //        const synthetic_sequence = try std.fmt.allocPrint(allocator, "{s}{s}{s}", .{ PREFIX, sequence, SUFFIX });
-  //        defer allocator.free(synthetic_sequence);
-//        const plasmid_sequence = try std.fmt.allocPrint(allocator, "{s}{s}{s}{s}{s}", .{ PLASMID_PREFIX, PREFIX, sequence, SUFFIX, PLASMID_SUFFIX });
-        // make plasmid_sequence using arrayList from []u2s
+
         var plasmid_sequence = std.ArrayList(u2).empty;
         defer plasmid_sequence.deinit(allocator);
+
         try plasmid_sequence.appendSlice(allocator, &PLASMID_PREFIX);
         try plasmid_sequence.appendSlice(allocator, &PREFIX);
         try plasmid_sequence.appendSlice(allocator, sequenceu2);
