@@ -10,7 +10,7 @@ pub fn main(init: std.process.Init) !void {
     const gpa = init.gpa;
 
     var bm: biomolecule = undefined;
-    
+
     const argv = try init.minimal.args.toSlice(init.arena.allocator());
     if (argv.len != 3) {
         std.debug.print("Usage: {s} <dna|protein> <filename>\n", .{argv[0]});
@@ -25,7 +25,7 @@ pub fn main(init: std.process.Init) !void {
         std.debug.print("Biomolecule type {s} not supported.\nTry 'dna' or 'protein'\n", .{argv[1]});
         return;
     }
-    
+
     const filepath = argv[2];
 
     const file = try std.Io.Dir.cwd().openFile(io, filepath, .{});
@@ -42,16 +42,16 @@ pub fn main(init: std.process.Init) !void {
             defer producer_task.cancel(io) catch {};
 
             while (true) {
-                 var myDNA = queue.getOne(io) catch |err| switch (err) {
-                     error.Closed => break,
-                     error.Canceled => return,
-                 };
+                var myDNA = queue.getOne(io) catch |err| switch (err) {
+                    error.Closed => break,
+                    error.Canceled => return,
+                };
                 defer myDNA.deinit(gpa);
                 try stdout_writer.print("{f}", .{myDNA});
                 try myDNA.addTranslation(gpa);
                 try myDNA.printOrfs(stdout_writer, 50);
                 try myDNA.mapDNA(gpa, stdout_writer, seq.readingframe.fwd1);
-                }
+            }
         },
         .protein => {
             var storage: [4]seq.Protein = undefined; // ring buffer for queue
@@ -76,14 +76,8 @@ pub fn main(init: std.process.Init) !void {
                     try stdout_writer.flush();
                 }
             }
-            try stdout_writer.print(
-                "elapsed time: {d} μs\n",
-                .{t_start.durationTo(std.Io.Timestamp.now(io, .awake)).toMicroseconds()}
-            );
-            try stdout_writer.print(
-                "Largest mass was: {d:.2} kDa\n",
-                .{massiest}
-                );
+            try stdout_writer.print("elapsed time: {d} μs\n", .{t_start.durationTo(std.Io.Timestamp.now(io, .awake)).toMicroseconds()});
+            try stdout_writer.print("Largest mass was: {d:.2} kDa\n", .{massiest});
         },
     }
 

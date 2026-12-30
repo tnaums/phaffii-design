@@ -8,7 +8,7 @@
             .url = "git+https://github.com/tnaums/seq#e1b3f3cb56dd2a60d992f6c629fda94e7aa297cc",
             .branch = "main",
             .hash = "seq-0.1.0-PxCLubt8AACiCUhrWobtbMHZcR1-4b7vcboj1x4hVX0G",
-        },        
+        },
     },
     .paths = .{
         "build.zig",
