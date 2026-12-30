@@ -3,7 +3,7 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
-    const phaffii_dep = b.dependency("fasta", .{
+    const phaffii_dep = b.dependency("seq", .{
         .target = target,
         .optimize = optimize,
     });
@@ -14,7 +14,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
-    exe_mod.addImport("fasta", phaffii_dep.module("fasta"));
+    exe_mod.addImport("seq", phaffii_dep.module("seq"));
     const exe = b.addExecutable(.{
         .name = "phaffii-design",
         .root_module = exe_mod,
@@ -24,9 +24,8 @@ pub fn build(b: *std.Build) void {
     const run_cmd = b.addRunArtifact(exe);
 
     run_cmd.step.dependOn(b.getInstallStep());
-    if (b.args) |args| {
-        run_cmd.addArgs(args);
-    }
+    run_cmd.addPassthruArgs();
+    
     const run_step = b.step("run", "Run the app");
     run_step.dependOn(&run_cmd.step);
 }
